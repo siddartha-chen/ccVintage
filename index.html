@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f6f1e9">
+<title>ccVintage · 中古包</title>
+
+<!-- 字体：优雅衬线 + 系统无衬线。可自行替换为喜欢的字体 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Supabase 客户端 -->
+<script src="supabase.min.js"></script>
+
+<style>
+/* =========================================================
+   配色与字体（想换整体风格，主要改这里的 CSS 变量即可）
+   ========================================================= */
+:root{
+  --bg:        #f6f1e9;   /* 暖米色背景 */
+  --bg-card:   #fdfbf6;   /* 卡片底色 */
+  --ink:       #4a423a;   /* 深暖棕灰（正文） */
+  --ink-soft:  #9a8f80;   /* 浅灰（次要文字） */
+  --line:      #e7dfd2;   /* 分隔线 / 边框 */
+  --accent:    #a9825c;   /* 焦糖棕（强调色） */
+  --accent-deep:#8c6a48;
+  --sage:      #8b8f7c;   /* 灰绿（辅助） */
+  --danger:    #b06a5a;   /* 删除 / 警示 */
+
+  --font-serif: 'Cormorant Garamond','Noto Serif SC','Songti SC','STSong',Georgia,serif;
+  --font-sans:  system-ui,-apple-system,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ -webkit-text-size-adjust:100%; }
+body{
+  font-family:var(--font-sans);
+  background:var(--bg);
+  color:var(--ink);
+  line-height:1.7;
+  letter-spacing:0.01em;
+  min-height:100vh;
+}
+img{ display:block; max-width:100%; }
+a{ color:inherit; text-decoration:none; }
+button{ font-family:inherit; cursor:pointer; }
+input,textarea,select{ font-family:inherit; }
+.hidden{ display:none !important; }
+
+/* ---------- 顶部固定文字 ---------- */
+.site-header{
+  position:sticky; top:0; z-index:50;
+  background:rgba(246,241,233,.92);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.site-header .inner{
+  max-width:1200px; margin:0 auto; padding:14px 20px;
+  text-align:center;
+  font-family:var(--font-serif);
+  font-size:15px; letter-spacing:.4em; text-transform:lowercase;
+  color:var(--ink);
+}
+
+/* ---------- 海报 ---------- */
+.hero{ max-width:1200px; margin:0 auto; padding:22px 20px 6px; }
+.hero-inner{
+  position:relative; overflow:hidden; border-radius:6px;
+  background:var(--bg-card); border:1px solid var(--line);
+  min-height:180px;
+}
+.hero-inner img{ width:100%; height:100%; object-fit:cover; }
+.hero-poster{ display:block; }
+.hero-placeholder{
+  min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; gap:10px; color:var(--ink-soft);
+}
+.hero-placeholder .brand{
+  font-family:var(--font-serif); font-size:34px; letter-spacing:.12em;
+  color:var(--ink);
+}
+.hero-placeholder .tag{ font-size:13px; letter-spacing:.35em; }
+
+/* ---------- 分类导航 ---------- */
+.cat-nav{
+  position:sticky; top:49px; z-index:40;
+  background:rgba(246,241,233,.94);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.cat-nav .inner{
+  max-width:1200px; margin:0 auto; padding:10px 20px;
+  display:flex; gap:8px; overflow-x:auto; scrollbar-width:none;
+}
+.cat-nav .inner::-webkit-scrollbar{ display:none; }
+.cat-btn{
+  flex:0 0 auto;
+  padding:6px 16px; border:1px solid var(--line); background:transparent;
+  color:var(--ink-soft); font-size:13px; letter-spacing:.12em;
+  border-radius:99px; transition:all .18s ease; white-space:nowrap;
+}
+.cat-btn:hover{ color:var(--ink); border-color:var(--accent); }
+.cat-btn.active{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+
+/* ---------- 商品网格 ---------- */
+.container{ max-width:1200px; margin:0 auto; padding:18px 20px 60px; }
+.section-note{ text-align:center; color:var(--ink-soft); font-size:12px; letter-spacing:.3em; margin:6px 0 18px; }
+.grid{
+  display:grid; grid-template-columns:repeat(2,1fr); gap:16px;
+}
+@media(min-width:640px){ .grid{ grid-template-columns:repeat(3,1fr); gap:20px; } }
+@media(min-width:1024px){ .grid{ grid-template-columns:repeat(4,1fr); gap:24px; } }
+
+.card{
+  background:var(--bg-card); border:1px solid var(--line); border-radius:6px;
+  overflow:hidden; cursor:pointer;
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.card:hover{ transform:translateY(-2px); box-shadow:0 10px 26px rgba(74,66,58,.08); }
+.card-visual{ aspect-ratio:1/1; background:#efe9df; position:relative; }
+.card-visual img{ width:100%; height:100%; object-fit:cover; }
+.card-visual video{ width:100%; height:100%; object-fit:cover; }
+.card-visual .ph{
+  width:100%; height:100%; display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-serif); color:#c6bbaa; font-size:20px; letter-spacing:.2em;
+}
+.card-body{ padding:14px 14px 16px; }
+.card-name{
+  font-family:var(--font-serif); font-size:16px; font-weight:500;
+  letter-spacing:.05em; color:var(--ink);
+}
+.card-price{ font-size:13px; color:var(--accent-deep); margin-top:2px; letter-spacing:.05em; }
+.card-desc{
+  margin-top:6px; font-size:12px; color:var(--ink-soft); line-height:1.6;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+
+/* ---------- 空状态 ---------- */
+.empty{
+  text-align:center; color:var(--ink-soft); padding:70px 20px;
+  font-family:var(--font-serif); letter-spacing:.25em; font-size:14px;
+}
+
+/* ---------- 页脚 ---------- */
+.site-footer{
+  max-width:1200px; margin:0 auto; padding:34px 20px 40px;
+  border-top:1px solid var(--line); text-align:center;
+  color:var(--ink-soft); font-size:12px; letter-spacing:.25em;
+  display:flex; flex-direction:column; gap:8px; align-items:center;
+}
+.admin-link{ color:#b8ad9d; letter-spacing:.25em; font-size:11px; }
+
+/* ---------- 商品详情弹窗 ---------- */
+.modal{
+  position:fixed; inset:0; z-index:100; background:rgba(40,35,30,.45);
+  display:flex; align-items:flex-end; justify-content:center;
+}
+@media(min-width:640px){ .modal{ align-items:center; padding:30px; } }
+.modal-card{
+  background:var(--bg-card); width:100%; max-width:640px; max-height:92vh; overflow:auto;
+  border-radius:10px 10px 0 0;
+}
+@media(min-width:640px){ .modal-card{ border-radius:10px; } }
+.modal-close{
+  position:sticky; top:0; z-index:5; float:right;
+  margin:12px 14px; width:34px; height:34px; border-radius:50%;
+  border:1px solid var(--line); background:var(--bg-card); color:var(--ink);
+  font-size:16px; line-height:1;
+}
+.modal-body{ padding:0 24px 30px; }
+.modal-media img{ width:100%; border-radius:6px; }
+.modal-media video{ width:100%; border-radius:6px; background:#000; }
+.modal-media + .modal-media{ margin-top:12px; }
+.modal-title{ font-family:var(--font-serif); font-size:24px; font-weight:500; letter-spacing:.05em; margin-top:18px; }
+.modal-price{ color:var(--accent-deep); margin-top:4px; font-size:15px; letter-spacing:.05em; }
+.modal-desc{ margin-top:16px; white-space:pre-wrap; color:var(--ink); font-size:14px; line-height:1.9; }
+
+/* ---------- 商品详情：第一张图(小) + 描述 + 成色 + 图片墙 ---------- */
+.detail-top{ display:flex; gap:16px; margin-top:16px; align-items:flex-start; }
+.detail-cover{ width:38%; flex:0 0 auto; }
+.detail-cover img{ width:100%; border-radius:4px; }
+.detail-cover .cover-ph{ width:100%; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; background:#efe9df; border-radius:4px; font-family:var(--font-serif); color:#c6bbaa; font-size:20px; }
+.detail-text{ flex:1; min-width:0; white-space:pre-wrap; color:var(--ink); font-size:13.5px; line-height:1.9; }
+.detail-condition{ margin-top:18px; padding-top:14px; border-top:1px solid var(--line); display:flex; align-items:baseline; gap:12px; }
+.detail-condition .c-label{ font-size:12px; letter-spacing:.3em; color:var(--ink-soft); }
+.detail-condition .c-value{ font-family:var(--font-serif); font-size:17px; color:var(--accent-deep); letter-spacing:.05em; }
+.detail-gallery{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:18px; }
+.detail-gallery .g-item{ aspect-ratio:1/1; overflow:hidden; border-radius:4px; background:#efe9df; }
+.detail-gallery img, .detail-gallery video{ width:100%; height:100%; object-fit:cover; }
+.card-cond{ font-size:12px; color:var(--ink-soft); margin-top:2px; letter-spacing:.05em; }
+
+/* ---------- 通用按钮 / 表单 ---------- */
+.btn{
+  padding:10px 18px; border:1px solid var(--line); background:transparent;
+  color:var(--ink); font-size:13px; letter-spacing:.12em; border-radius:3px;
+  transition:all .18s ease;
+}
+.btn:hover{ border-color:var(--ink); }
+.btn.primary{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.btn.primary:hover{ background:var(--accent-deep); border-color:var(--accent-deep); }
+.btn.accent{ background:var(--accent); color:#fff; border-color:var(--accent); }
+.btn.danger{ color:var(--danger); border-color:#e0c9c2; }
+.btn.danger:hover{ background:var(--danger); color:#fff; border-color:var(--danger); }
+.btn.sm{ padding:6px 12px; font-size:12px; }
+.btn.block{ width:100%; }
+.btn:disabled{ opacity:.55; cursor:default; }
+
+.field{ margin-bottom:16px; }
+.field label{ display:block; font-size:13px; color:var(--ink-soft); letter-spacing:.08em; margin-bottom:7px; }
+.field input[type=text],.field input[type=password],.field input[type=number],.field input[type=date],
+.field input[type=email],.field textarea,.field select{
+  width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:3px;
+  background:#fff; color:var(--ink); font-size:14px; outline:none;
+}
+.field input:focus,.field textarea:focus,.field select:focus{ border-color:var(--accent); }
+.field textarea{ min-height:110px; resize:vertical; line-height:1.8; }
+.field .hint{ font-size:11px; color:var(--ink-soft); margin-top:5px; }
+
+/* ---------- 后台 ---------- */
+.admin{ min-height:100vh; }
+.admin-header{
+  position:sticky; top:0; z-index:50; background:var(--ink); color:var(--bg);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 20px;
+}
+.admin-header .brand{ font-family:var(--font-serif); letter-spacing:.2em; font-size:15px; }
+.admin-header .actions{ display:flex; gap:8px; }
+.admin-header .actions a,.admin-header .actions button{
+  color:var(--bg); font-size:12px; letter-spacing:.12em; padding:6px 10px;
+  border:1px solid rgba(246,241,233,.35); border-radius:3px; background:transparent;
+}
+.admin-wrap{ max-width:960px; margin:0 auto; padding:22px 20px 80px; }
+
+.admin-tabs{
+  display:flex; gap:8px; overflow-x:auto; scrollbar-width:none;
+  border-bottom:1px solid var(--line); margin-bottom:24px;
+}
+.admin-tabs::-webkit-scrollbar{ display:none; }
+.tab-btn{
+  flex:0 0 auto; padding:10px 4px; margin-right:18px; background:none; border:none;
+  border-bottom:2px solid transparent; color:var(--ink-soft); font-size:14px; letter-spacing:.12em;
+}
+.tab-btn.active{ color:var(--ink); border-bottom-color:var(--accent); }
+
+.panel-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
+.panel-head h2{ font-family:var(--font-serif); font-size:20px; font-weight:500; letter-spacing:.1em; }
+
+/* 后台商品列表 */
+.p-item{
+  display:flex; gap:14px; background:var(--bg-card); border:1px solid var(--line);
+  border-radius:6px; padding:12px; margin-bottom:12px; align-items:center;
+}
+.p-item .thumb{ width:60px; height:60px; border-radius:4px; background:#efe9df; flex:0 0 auto; overflow:hidden; }
+.p-item .thumb img{ width:100%; height:100%; object-fit:cover; }
+.p-item .thumb .ph{ width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-family:var(--font-serif); color:#c6bbaa; font-size:12px; }
+.p-item .info{ flex:1; min-width:0; }
+.p-item .name{ font-family:var(--font-serif); font-size:15px; letter-spacing:.04em; }
+.p-item .meta{ font-size:12px; color:var(--ink-soft); }
+.badge{ display:inline-block; font-size:11px; letter-spacing:.1em; padding:1px 8px; border-radius:99px; border:1px solid var(--line); color:var(--ink-soft); }
+.badge.off{ color:var(--danger); border-color:#e0c9c2; }
+.badge.on{ color:var(--sage); border-color:#cdd2c4; }
+.p-item .ops{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+
+/* 统计卡片 */
+.stat-row{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:20px; }
+@media(min-width:640px){ .stat-row{ grid-template-columns:repeat(4,1fr); } }
+.stat{
+  background:var(--bg-card); border:1px solid var(--line); border-radius:6px; padding:16px;
+}
+.stat .k{ font-size:12px; color:var(--ink-soft); letter-spacing:.15em; }
+.stat .v{ font-family:var(--font-serif); font-size:26px; margin-top:6px; letter-spacing:.02em; }
+.stat .v.accent{ color:var(--accent-deep); }
+
+/* 记账记录 */
+.rec-day{ margin:18px 0 8px; font-family:var(--font-serif); font-size:14px; letter-spacing:.12em; color:var(--ink-soft); }
+.rec-row{
+  display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid var(--line);
+}
+.rec-row .rn{ flex:1; min-width:0; font-size:14px; }
+.rec-row .rn small{ display:block; color:var(--ink-soft); font-size:11px; }
+.rec-row .amt{ text-align:right; font-size:14px; }
+.rec-row .amt small{ display:block; color:var(--ink-soft); font-size:11px; }
+.rec-row .profit{ color:var(--sage); }
+.rec-row .profit.neg{ color:var(--danger); }
+.rec-row .ops{ display:flex; gap:4px; }
+
+/* 分类列表 */
+.cat-row{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  background:var(--bg-card); border:1px solid var(--line); border-radius:6px; padding:12px 16px; margin-bottom:10px;
+}
+.cat-row .name{ font-size:14px; letter-spacing:.08em; }
+.cat-row .ops{ display:flex; gap:6px; }
+
+/* 设置 */
+.set-card{ background:var(--bg-card); border:1px solid var(--line); border-radius:6px; padding:20px; margin-bottom:18px; }
+.set-card h3{ font-family:var(--font-serif); font-size:16px; font-weight:500; letter-spacing:.1em; margin-bottom:14px; }
+.poster-preview{ max-height:180px; border-radius:4px; margin-bottom:12px; border:1px solid var(--line); }
+
+/* 登录 */
+.login-wrap{ max-width:360px; margin:0 auto; padding:60px 20px; }
+.login-card{ background:var(--bg-card); border:1px solid var(--line); border-radius:8px; padding:30px 26px; }
+.login-card h2{ font-family:var(--font-serif); text-align:center; font-size:22px; font-weight:500; letter-spacing:.15em; margin-bottom:6px; }
+.login-card .sub{ text-align:center; color:var(--ink-soft); font-size:12px; letter-spacing:.1em; margin-bottom:24px; }
+
+/* 提示 toast */
+.toast{
+  position:fixed; left:50%; bottom:30px; transform:translateX(-50%);
+  background:var(--ink); color:var(--bg); padding:11px 22px; border-radius:3px;
+  font-size:13px; letter-spacing:.08em; z-index:200; opacity:0; pointer-events:none;
+  transition:opacity .25s ease;
+}
+.toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+
+<!-- ============ 前台（顾客可见） ============ -->
+<div id="app-front" class="view">
+  <header class="site-header">
+    <div class="inner">welcome to ccVintage</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner" id="heroBox"></div>
+  </section>
+
+  <nav class="cat-nav">
+    <div class="inner" id="catNav"></div>
+  </nav>
+
+  <main class="container">
+    <div class="section-note" id="catNote">全部藏品</div>
+    <div class="grid" id="productGrid"></div>
+    <div class="empty hidden" id="emptyState">暂无商品，敬请期待</div>
+  </main>
+
+  <footer class="site-footer">
+    <span>© <span id="year"></span> ccVintage</span>
+    <a href="#admin" class="admin-link">管理</a>
+  </footer>
+</div>
+
+<!-- ============ 私密后台（仅自己访问，顾客看不到） ============ -->
+<div id="app-admin" class="view hidden">
+  <!-- 登录 / 注册 -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h2 id="loginTitle">ccVintage 后台</h2>
+      <div class="sub" id="loginSub">登录后管理商品与记账</div>
+      <div class="field">
+        <label>邮箱</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="username">
+      </div>
+      <div class="field">
+        <label>密码</label>
+        <input type="password" id="loginPw" placeholder="密码" autocomplete="current-password">
+      </div>
+      <button class="btn primary block" id="loginBtn">登录</button>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--ink-soft);">
+        <a href="#" id="toggleMode" style="letter-spacing:.1em;">没有账号？注册</a>
+      </div>
+      <a href="#/" style="display:block;text-align:center;margin-top:12px;color:var(--ink-soft);font-size:12px;letter-spacing:.15em;">返回前台</a>
+    </div>
+  </div>
+
+  <!-- 后台面板 -->
+  <div id="panelView" class="admin hidden">
+    <header class="admin-header">
+      <span class="brand">ccVintage · 后台</span>
+      <div class="actions">
+        <a href="#/">返回前台</a>
+        <button id="logoutBtn">退出</button>
+      </div>
+    </header>
+
+    <div class="admin-wrap">
+      <nav class="admin-tabs" id="adminTabs">
+        <button class="tab-btn active" data-tab="products">商品管理</button>
+        <button class="tab-btn" data-tab="records">记账统计</button>
+        <button class="tab-btn" data-tab="categories">分类管理</button>
+        <button class="tab-btn" data-tab="settings">设置</button>
+      </nav>
+
+      <!-- 商品管理 -->
+      <section class="tab-pane" id="tab-products">
+        <div class="panel-head">
+          <h2>商品管理</h2>
+          <button class="btn accent" id="addProductBtn">+ 新增商品</button>
+        </div>
+        <div id="adminProductList"></div>
+      </section>
+
+      <!-- 记账统计 -->
+      <section class="tab-pane hidden" id="tab-records">
+        <div class="panel-head">
+          <h2>记账统计</h2>
+          <button class="btn accent" id="addRecordBtn">+ 记一笔</button>
+        </div>
+
+        <div class="set-card">
+          <h3>时间范围统计</h3>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+            <div class="field" style="flex:1;min-width:140px;margin-bottom:0;">
+              <label>起始日期</label>
+              <input type="date" id="recStart">
+            </div>
+            <div class="field" style="flex:1;min-width:140px;margin-bottom:0;">
+              <label>结束日期</label>
+              <input type="date" id="recEnd">
+            </div>
+            <button class="btn primary" id="statBtn">统计</button>
+          </div>
+          <div class="stat-row" id="statRow" style="margin-top:18px;margin-bottom:0;"></div>
+        </div>
+
+        <div class="panel-head" style="margin-top:26px;">
+          <h2>每日记录明细</h2>
+        </div>
+        <div id="recordList"></div>
+      </section>
+
+      <!-- 分类管理 -->
+      <section class="tab-pane hidden" id="tab-categories">
+        <div class="panel-head"><h2>分类管理</h2></div>
+        <div class="set-card">
+          <div class="field" style="display:flex;gap:10px;margin-bottom:18px;">
+            <input type="text" id="newCatName" placeholder="输入新分类名称，如：水桶包" style="flex:1;">
+            <button class="btn primary" id="addCatBtn">新增</button>
+          </div>
+          <div id="catList"></div>
+        </div>
+      </section>
+
+      <!-- 设置 -->
+      <section class="tab-pane hidden" id="tab-settings">
+        <div class="set-card">
+          <h3>顶部海报</h3>
+          <img id="posterPreview" class="poster-preview hidden" alt="海报预览">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <label class="btn" style="display:inline-block;">上传 / 替换海报<input type="file" id="posterInput" accept="image/*" style="display:none;"></label>
+            <button class="btn danger" id="removePosterBtn">移除海报</button>
+          </div>
+          <p class="hint" style="margin-top:10px;display:block;">海报显示在「welcome to ccVintage」下方，可随时替换。</p>
+        </div>
+
+        <div class="set-card">
+          <h3>修改登录密码</h3>
+          <div class="field">
+            <label>新密码</label>
+            <input type="password" id="newPw" autocomplete="new-password">
+          </div>
+          <div class="field">
+            <label>确认新密码</label>
+            <input type="password" id="newPw2" autocomplete="new-password">
+          </div>
+          <button class="btn primary" id="changePwBtn">保存新密码</button>
+        </div>
+
+        <div class="set-card">
+          <h3>数据备份</h3>
+          <p class="hint" style="display:block;line-height:1.9;">商品、记账数据都已存在 Supabase 云端。需要备份时登录 Supabase 控制台 → Database → Backups 设置定期备份；图片视频在 Storage 的 media 桶里，可整桶下载保存。</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- 商品详情弹窗 -->
+<div class="modal hidden" id="productModal">
+  <div class="modal-card">
+    <button class="modal-close" id="modalClose">×</button>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- 商品编辑弹窗（后台） -->
+<div class="modal hidden" id="editorModal">
+  <div class="modal-card">
+    <button class="modal-close" id="editorClose">×</button>
+    <div class="modal-body">
+      <h2 style="font-family:var(--font-serif);font-weight:500;letter-spacing:.1em;margin:8px 0 20px;" id="editorTitle">新增商品</h2>
+      <div class="field">
+        <label>商品名称</label>
+        <input type="text" id="edName" placeholder="例如：LV 老花腋下包">
+      </div>
+      <div class="field">
+        <label>归属分类</label>
+        <select id="edCategory"></select>
+      </div>
+      <div class="field">
+        <label>售价（选填，前台展示用）</label>
+        <input type="text" id="edPrice" placeholder="例如：1280 或 ¥1280">
+      </div>
+      <div class="field">
+        <label>文字介绍</label>
+        <textarea id="edDesc" placeholder="包况、年份、材质等描述…"></textarea>
+      </div>
+      <div class="field">
+        <label>成色</label>
+        <input type="text" id="edCondition" placeholder="例如：95新 / 全新 / 8成新">
+      </div>
+      <div class="field">
+        <label>第一张图片（封面，详情页左侧小图）</label>
+        <input type="file" id="edImage1" accept="image/*">
+        <span class="hint" id="edImage1Hint"></span>
+      </div>
+      <div class="field">
+        <label>第二张图片</label>
+        <input type="file" id="edImage2" accept="image/*">
+        <span class="hint" id="edImage2Hint"></span>
+      </div>
+      <div class="field">
+        <label>第三张图片</label>
+        <input type="file" id="edImage3" accept="image/*">
+        <span class="hint" id="edImage3Hint"></span>
+      </div>
+      <div class="field">
+        <label>第四张图片</label>
+        <input type="file" id="edImage4" accept="image/*">
+        <span class="hint" id="edImage4Hint"></span>
+      </div>
+      <div class="field">
+        <label>第五张图片</label>
+        <input type="file" id="edImage5" accept="image/*">
+        <span class="hint" id="edImage5Hint"></span>
+      </div>
+      <div class="field">
+        <label>实拍视频</label>
+        <input type="file" id="edVideo" accept="video/*">
+        <span class="hint" id="edVideoHint"></span>
+      </div>
+      <div class="field" style="display:flex;align-items:center;gap:10px;">
+        <label style="margin:0;">上架（前台可见）</label>
+        <input type="checkbox" id="edListed" checked style="width:18px;height:18px;">
+      </div>
+      <button class="btn primary block" id="editorSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 记账编辑弹窗（后台） -->
+<div class="modal hidden" id="recordModal">
+  <div class="modal-card">
+    <button class="modal-close" id="recordClose">×</button>
+    <div class="modal-body">
+      <h2 style="font-family:var(--font-serif);font-weight:500;letter-spacing:.1em;margin:8px 0 20px;" id="recordTitle">记一笔</h2>
+      <div class="field">
+        <label>关联商品（可选）</label>
+        <select id="recProduct"></select>
+      </div>
+      <div class="field">
+        <label>商品名称</label>
+        <input type="text" id="recName" placeholder="例如：Celine 腋下包">
+      </div>
+      <div class="field">
+        <label>进货成本（元）</label>
+        <input type="number" id="recCost" step="0.01" min="0" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label>售出售价（元）</label>
+        <input type="number" id="recPrice" step="0.01" min="0" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label>售出日期</label>
+        <input type="date" id="recDate">
+      </div>
+      <div class="field">
+        <label>备注（可选）</label>
+        <input type="text" id="recNote" placeholder="客户、渠道等">
+      </div>
+      <button class="btn primary block" id="recordSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   ccVintage 单页网店（Supabase 云端版）
+   - 前台顾客浏览；后台 #admin 登录后管理
+   - 商品 / 记账 / 分类 / 海报 全部存在 Supabase 云端
+   ===================================================================== */
+
+/* ============ 配置（Supabase 已接入） ============ */
+const SUPABASE_URL = 'https://pfblwdmwdzxlokjceeon.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_AbcBm1zubMF6w_Gg_Fl6LQ_1o35abR4';
+const STORAGE_BUCKET = 'goods-media';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+function configured(){
+  return SUPABASE_URL && !SUPABASE_URL.includes('替换成')
+      && SUPABASE_PUBLISHABLE_KEY && !SUPABASE_PUBLISHABLE_KEY.includes('替换成');
+}
+
+/* ---------- 工具函数 ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function escapeHTML(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function fmtMoney(n){
+  if(n == null || isNaN(n)) return '¥0';
+  const v = Number(n);
+  const abs = Math.abs(v).toLocaleString('zh-CN', { maximumFractionDigits:2 });
+  return (v < 0 ? '-¥' : '¥') + abs;
+}
+function ext(name){
+  const m = /\.([a-zA-Z0-9]+)$/.exec(name || '');
+  return m ? m[1].toLowerCase() : '';
+}
+function errMsg(e){ return (e && e.message) ? e.message : '操作失败'; }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 2600);
+}
+/* 压缩图片为 JPEG Blob，减小上传体积（视频不压缩，建议传短片段） */
+function compressImageToBlob(file, maxW, quality){
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxW / img.width);
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+/* ---------- 全局状态 ---------- */
+let categories = [];      // 云端 categories 表
+let products = [];        // 云端 goods 表（商品）
+let records = [];         // 云端 bookkeeping 表（记账）
+let currentCat = 'all';
+let authMode = 'signin';   // signin | signup
+
+/* ---------- 数据层 ---------- */
+async function loadFrontData(){
+  if(!configured()){ categories = []; products = []; return; }
+  const [c, p] = await Promise.all([
+    sb.from('categories').select('*').order('sort_order', { ascending:true }),
+    sb.from('goods').select('*').eq('listed', true).order('created_at', { ascending:false })
+  ]);
+  if(c.error) throw c.error;
+  if(p.error) throw p.error;
+  categories = c.data || [];
+  products = p.data || [];
+}
+async function loadAdminData(){
+  const [c, p, r] = await Promise.all([
+    sb.from('categories').select('*').order('sort_order', { ascending:true }),
+    sb.from('goods').select('*').order('created_at', { ascending:false }),
+    sb.from('bookkeeping').select('*').order('date', { ascending:false })
+  ]);
+  if(c.error) throw c.error;
+  if(p.error) throw p.error;
+  if(r.error) throw r.error;
+  categories = c.data || [];
+  products = p.data || [];
+  records = r.data || [];
+}
+async function getSettingValue(key){
+  if(!configured()) return '';
+  const { data } = await sb.from('settings').select('value').eq('key', key).maybeSingle();
+  return data ? (data.value || '') : '';
+}
+async function setSettingValue(key, value){
+  const { error } = await sb.from('settings').upsert({ key, value }, { onConflict:'key' });
+  if(error) throw error;
+}
+async function removeMedia(url){
+  if(!url) return;
+  const idx = url.indexOf('/public/' + STORAGE_BUCKET + '/');
+  if(idx === -1) return;
+  const path = url.slice(idx + ('/public/' + STORAGE_BUCKET + '/').length);
+  try{ await sb.storage.from(STORAGE_BUCKET).remove([path]); }catch(e){}
+}
+
+/* ---------- 认证 ---------- */
+async function isAuthed(){
+  try{
+    const { data } = await sb.auth.getSession();
+    return !!data.session;
+  }catch(e){ return false; }
+}
+async function doAuth(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const pw = document.getElementById('loginPw').value;
+  if(!email || !pw){ toast('请填写邮箱和密码'); return; }
+  if(authMode === 'signup'){
+    if(pw.length < 6){ toast('密码至少 6 位'); return; }
+    const { data, error } = await sb.auth.signUp({ email, password: pw });
+    if(error){ toast('注册失败：' + error.message); return; }
+    if(data.session){ toast('注册成功，已登录'); renderAdmin(); }
+    else { toast('注册成功，请查收邮箱完成验证后再登录'); }
+  }else{
+    const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if(error){ toast('登录失败：' + error.message); return; }
+    toast('已登录');
+    renderAdmin();
+  }
+}
+async function doSignOut(){
+  await sb.auth.signOut();
+  renderAdmin();
+}
+function renderAuthMode(){
+  const signup = authMode === 'signup';
+  document.getElementById('loginTitle').textContent = 'ccVintage 后台';
+  document.getElementById('loginSub').textContent = signup ? '创建管理员账号（仅第一次）' : '登录后管理商品与记账';
+  document.getElementById('loginBtn').textContent = signup ? '注册' : '登录';
+  document.getElementById('toggleMode').textContent = signup ? '已有账号？登录' : '没有账号？注册';
+}
+
+/* ---------- 前台渲染 ---------- */
+async function renderPoster(){
+  const box = document.getElementById('heroBox');
+  const poster = await getSettingValue('poster');
+  if(poster){
+    box.innerHTML = '<img class="hero-poster" src="' + escapeHTML(poster) + '" alt="海报">';
+  }else{
+    box.innerHTML =
+      '<div class="hero-placeholder">' +
+        '<div class="brand">ccVintage</div>' +
+        '<div class="tag">中古 · 时光 · 手作</div>' +
+      '</div>';
+  }
+}
+function catName(id){
+  const c = categories.find(x => x.id === id);
+  return c ? c.name : '未分类';
+}
+function renderCatNav(){
+  const nav = document.getElementById('catNav');
+  let html = '<button class="cat-btn' + (currentCat === 'all' ? ' active' : '') + '" data-cat="all">全部</button>';
+  categories.forEach(c => {
+    html += '<button class="cat-btn' + (currentCat === c.id ? ' active' : '') + '" data-cat="' + c.id + '">' + escapeHTML(c.name) + '</button>';
+  });
+  nav.innerHTML = html;
+  document.getElementById('catNote').textContent =
+    currentCat === 'all' ? '全部藏品'
+    : (categories.find(c => c.id === currentCat) || {}).name || '全部藏品';
+}
+function productVisualHTML(p){
+  if(p.image_url) return '<img src="' + escapeHTML(p.image_url) + '" alt="' + escapeHTML(p.name) + '" loading="lazy">';
+  if(p.video_url) return '<video src="' + escapeHTML(p.video_url) + '" muted playsinline controls preload="metadata"></video>';
+  return '<div class="ph">cc</div>';
+}
+function renderProducts(){
+  const grid = document.getElementById('productGrid');
+  const empty = document.getElementById('emptyState');
+  const list = products.filter(p => p.listed)
+    .filter(p => currentCat === 'all' || p.category_id === currentCat);
+  if(list.length === 0){
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  grid.innerHTML = list.map(p => {
+    const price = p.price ? '<div class="card-price">' + escapeHTML(p.price) + '</div>' : '';
+    const cond = p.condition ? '<div class="card-cond">成色 · ' + escapeHTML(p.condition) + '</div>' : '';
+    const desc = p.description ? '<p class="card-desc">' + escapeHTML(p.description) + '</p>' : '';
+    return '<div class="card" data-id="' + p.id + '">' +
+             '<div class="card-visual">' + productVisualHTML(p) + '</div>' +
+             '<div class="card-body">' +
+               '<h3 class="card-name">' + escapeHTML(p.name) + '</h3>' + price + cond + desc +
+             '</div>' +
+           '</div>';
+  }).join('');
+}
+function openProductModal(id){
+  const p = products.find(x => x.id === id);
+  if(!p) return;
+  const body = document.getElementById('modalBody');
+
+  const price = p.price ? '<div class="modal-price">' + escapeHTML(p.price) + '</div>' : '';
+  const cover = p.image_url
+    ? '<div class="detail-cover"><img src="' + escapeHTML(p.image_url) + '" alt="' + escapeHTML(p.name) + '"></div>'
+    : '<div class="detail-cover"><div class="cover-ph">cc</div></div>';
+  const desc = p.description
+    ? '<div class="detail-text">' + escapeHTML(p.description) + '</div>'
+    : '<div class="detail-text"></div>';
+  const cond = p.condition
+    ? '<div class="detail-condition"><span class="c-label">成色</span><span class="c-value">' + escapeHTML(p.condition) + '</span></div>'
+    : '';
+
+  // 图墙：最多 5 张图 + 1 个视频
+  const urls = [p.image_url, p.image2_url, p.image3_url, p.image4_url, p.image5_url].filter(Boolean);
+  let gallery = '';
+  urls.forEach(u => { gallery += '<div class="g-item"><img src="' + escapeHTML(u) + '" alt=""></div>'; });
+  if(p.video_url) gallery += '<div class="g-item"><video src="' + escapeHTML(p.video_url) + '" controls playsinline preload="metadata"></video></div>';
+
+  body.innerHTML =
+    '<div class="modal-title">' + escapeHTML(p.name) + '</div>' + price +
+    '<div class="detail-top">' + cover + desc + '</div>' +
+    cond +
+    (gallery ? '<div class="detail-gallery">' + gallery + '</div>' : '');
+
+  document.getElementById('productModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+/* ---------- 后台 · 商品管理 ---------- */
+function renderProductsAdmin(){
+  const wrap = document.getElementById('adminProductList');
+  if(products.length === 0){
+    wrap.innerHTML = '<div class="empty">还没有商品，点击右上角「新增商品」</div>';
+    return;
+  }
+  wrap.innerHTML = products.map(p => {
+    const thumb = p.image_url
+      ? '<img src="' + escapeHTML(p.image_url) + '" alt="">'
+      : '<div class="ph">cc</div>';
+    const badge = p.listed ? '<span class="badge on">已上架</span>' : '<span class="badge off">已下架</span>';
+    const imgCount = [p.image_url, p.image2_url, p.image3_url, p.image4_url, p.image5_url].filter(Boolean).length;
+    const meta = catName(p.category_id) + (p.condition ? ' · ' + escapeHTML(p.condition) : '') +
+      ' · ' + imgCount + ' 张图 · ' + (p.video_url ? '有视频' : '无视频');
+    return '<div class="p-item">' +
+             '<div class="thumb">' + thumb + '</div>' +
+             '<div class="info">' +
+               '<div class="name">' + escapeHTML(p.name) + '</div>' +
+               '<div class="meta">' + meta + '</div>' +
+               '<div style="margin-top:4px;">' + badge + '</div>' +
+             '</div>' +
+             '<div class="ops">' +
+               '<button class="btn sm" data-op="edit" data-id="' + p.id + '">编辑</button>' +
+               '<button class="btn sm" data-op="toggle" data-id="' + p.id + '">' + (p.listed ? '下架' : '上架') + '</button>' +
+               '<button class="btn sm danger" data-op="del" data-id="' + p.id + '">删除</button>' +
+             '</div>' +
+           '</div>';
+  }).join('');
+}
+
+let editingProductId = null;
+const IMAGE_FIELDS = [
+  { inputId:'edImage1', urlKey:'image_url',  hintId:'edImage1Hint' },
+  { inputId:'edImage2', urlKey:'image2_url', hintId:'edImage2Hint' },
+  { inputId:'edImage3', urlKey:'image3_url', hintId:'edImage3Hint' },
+  { inputId:'edImage4', urlKey:'image4_url', hintId:'edImage4Hint' },
+  { inputId:'edImage5', urlKey:'image5_url', hintId:'edImage5Hint' }
+];
+function openEditor(id){
+  editingProductId = id || null;
+  document.getElementById('editorTitle').textContent = id ? '编辑商品' : '新增商品';
+  document.getElementById('edName').value = '';
+  document.getElementById('edPrice').value = '';
+  document.getElementById('edDesc').value = '';
+  document.getElementById('edCondition').value = '';
+  document.getElementById('edListed').checked = true;
+  document.getElementById('edVideo').value = '';
+  document.getElementById('edVideoHint').textContent = '';
+  IMAGE_FIELDS.forEach(f => {
+    document.getElementById(f.inputId).value = '';
+    document.getElementById(f.hintId).textContent = '';
+  });
+  const sel = document.getElementById('edCategory');
+  sel.innerHTML = '<option value="">未分类</option>' +
+    categories.map(c => '<option value="' + c.id + '">' + escapeHTML(c.name) + '</option>').join('');
+
+  if(id){
+    const p = products.find(x => x.id === id);
+    if(p){
+      document.getElementById('edName').value = p.name || '';
+      document.getElementById('edPrice').value = p.price || '';
+      document.getElementById('edDesc').value = p.description || '';
+      document.getElementById('edCondition').value = p.condition || '';
+      document.getElementById('edListed').checked = !!p.listed;
+      sel.value = p.category_id || '';
+      IMAGE_FIELDS.forEach(f => {
+        if(p[f.urlKey]) document.getElementById(f.hintId).textContent = '已有图片，重新选择可替换';
+      });
+      if(p.video_url) document.getElementById('edVideoHint').textContent = '已有视频，重新选择可替换';
+    }
+  }
+  document.getElementById('editorModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+async function saveEditor(){
+  const name = document.getElementById('edName').value.trim();
+  if(!name){ toast('请填写商品名称'); return; }
+  const saveBtn = document.getElementById('editorSave');
+  saveBtn.disabled = true; saveBtn.textContent = '保存中…';
+  try{
+    const existing = editingProductId ? products.find(x => x.id === editingProductId) : null;
+    const payload = {
+      name,
+      category_id: document.getElementById('edCategory').value || null,
+      price: document.getElementById('edPrice').value.trim() || null,
+      description: document.getElementById('edDesc').value.trim() || null,
+      condition: document.getElementById('edCondition').value.trim() || null,
+      listed: document.getElementById('edListed').checked
+    };
+
+    // 最多 5 张图片：第一张是封面，其余依次
+    for(const f of IMAGE_FIELDS){
+      const file = document.getElementById(f.inputId).files[0];
+      if(!file) continue;
+      const blob = await compressImageToBlob(file, 1400, 0.82);
+      if(!blob) throw new Error('图片处理失败');
+      const path = 'images/' + uid() + '.jpg';
+      const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, blob, { contentType:'image/jpeg' });
+      if(error) throw error;
+      const url = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+      if(existing && existing[f.urlKey]) await removeMedia(existing[f.urlKey]);
+      payload[f.urlKey] = url;
+    }
+
+    // 视频
+    const vidFile = document.getElementById('edVideo').files[0];
+    if(vidFile){
+      const vExt = ext(vidFile.name) || 'mp4';
+      const path = 'videos/' + uid() + '.' + vExt;
+      const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, vidFile, { contentType: vidFile.type || 'video/mp4' });
+      if(error) throw error;
+      const url = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+      if(existing && existing.video_url) await removeMedia(existing.video_url);
+      payload.video_url = url;
+    }
+
+    let err;
+    if(editingProductId){
+      payload.updated_at = new Date().toISOString();
+      ({ error: err } = await sb.from('goods').update(payload).eq('id', editingProductId));
+    }else{
+      ({ error: err } = await sb.from('goods').insert(payload));
+    }
+    if(err) throw err;
+
+    closeModal('editorModal');
+    await loadAdminData();
+    renderProductsAdmin();
+    toast('已保存');
+  }catch(e){
+    toast('保存失败：' + errMsg(e));
+  }finally{
+    saveBtn.disabled = false; saveBtn.textContent = '保存';
+  }
+}
+async function deleteProduct(id){
+  const p = products.find(x => x.id === id);
+  if(!p) return;
+  if(!confirm('确定删除「' + p.name + '」？此操作不可恢复。')) return;
+  try{
+    if(p.image_url) await removeMedia(p.image_url);
+    if(p.video_url) await removeMedia(p.video_url);
+    const { error } = await sb.from('goods').delete().eq('id', id);
+    if(error) throw error;
+    await loadAdminData();
+    renderProductsAdmin();
+    toast('已删除');
+  }catch(e){ toast('删除失败：' + errMsg(e)); }
+}
+async function toggleListed(id){
+  const p = products.find(x => x.id === id);
+  if(!p) return;
+  const { error } = await sb.from('goods')
+    .update({ listed: !p.listed, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if(error){ toast('操作失败：' + error.message); return; }
+  await loadAdminData();
+  renderProductsAdmin();
+  toast(p.listed ? '已下架' : '已上架');
+}
+
+/* ---------- 后台 · 记账 ---------- */
+let editingRecordId = null;
+function fillRecordProductSelect(){
+  const sel = document.getElementById('recProduct');
+  sel.innerHTML = '<option value="">（不关联）</option>' +
+    products.map(p => '<option value="' + p.id + '">' + escapeHTML(p.name) + '</option>').join('');
+}
+function openRecordEditor(id){
+  editingRecordId = id || null;
+  document.getElementById('recordTitle').textContent = id ? '编辑记录' : '记一笔';
+  fillRecordProductSelect();
+  document.getElementById('recProduct').value = '';
+  document.getElementById('recName').value = '';
+  document.getElementById('recCost').value = '';
+  document.getElementById('recPrice').value = '';
+  document.getElementById('recDate').value = todayStr();
+  document.getElementById('recNote').value = '';
+  if(id){
+    const r = records.find(x => x.id === id);
+    if(r){
+      document.getElementById('recProduct').value = r.product_id || '';
+      document.getElementById('recName').value = r.product_name || '';
+      document.getElementById('recCost').value = r.cost != null ? r.cost : '';
+      document.getElementById('recPrice').value = r.price != null ? r.price : '';
+      document.getElementById('recDate').value = r.date || todayStr();
+      document.getElementById('recNote').value = r.note || '';
+    }
+  }
+  document.getElementById('recordModal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+async function saveRecord(){
+  const name = document.getElementById('recName').value.trim();
+  if(!name){ toast('请填写商品名称'); return; }
+  const payload = {
+    product_id: document.getElementById('recProduct').value || null,
+    product_name: name,
+    cost: parseFloat(document.getElementById('recCost').value) || 0,
+    price: parseFloat(document.getElementById('recPrice').value) || 0,
+    date: document.getElementById('recDate').value || todayStr(),
+    note: document.getElementById('recNote').value.trim() || null
+  };
+  let err;
+  if(editingRecordId){
+    ({ error: err } = await sb.from('bookkeeping').update(payload).eq('id', editingRecordId));
+  }else{
+    ({ error: err } = await sb.from('bookkeeping').insert(payload));
+  }
+  if(err){ toast('保存失败：' + err.message); return; }
+  closeModal('recordModal');
+  await loadAdminData();
+  renderRecords(records);
+  toast('已保存');
+}
+async function deleteRecord(id){
+  if(!confirm('确定删除这条记录？')) return;
+  const { error } = await sb.from('bookkeeping').delete().eq('id', id);
+  if(error){ toast('删除失败：' + error.message); return; }
+  await loadAdminData();
+  renderRecords(records);
+}
+function filterRecords(){
+  const start = document.getElementById('recStart').value;
+  const end = document.getElementById('recEnd').value;
+  let list = records.slice();
+  if(start) list = list.filter(r => r.date >= start);
+  if(end)   list = list.filter(r => r.date <= end);
+  return list;
+}
+function renderStats(){
+  const list = filterRecords();
+  const revenue = list.reduce((s,r) => s + (Number(r.price)||0), 0);
+  const cost    = list.reduce((s,r) => s + (Number(r.cost)||0), 0);
+  const profit  = revenue - cost;
+  document.getElementById('statRow').innerHTML =
+    '<div class="stat"><div class="k">营业额</div><div class="v">' + fmtMoney(revenue) + '</div></div>' +
+    '<div class="stat"><div class="k">成本</div><div class="v">' + fmtMoney(cost) + '</div></div>' +
+    '<div class="stat"><div class="k">利润</div><div class="v accent">' + fmtMoney(profit) + '</div></div>' +
+    '<div class="stat"><div class="k">售出件数</div><div class="v">' + list.length + '</div></div>';
+}
+function renderRecords(list){
+  renderStats();
+  const wrap = document.getElementById('recordList');
+  if(!list || list.length === 0){
+    wrap.innerHTML = '<div class="empty">该时间段内暂无记录</div>';
+    return;
+  }
+  const sorted = list.slice().sort((a,b) => (b.date < a.date ? -1 : b.date > a.date ? 1 : (b.created_at > a.created_at ? -1 : 1)));
+  const groups = [];
+  sorted.forEach(r => {
+    let g = groups.find(x => x.date === r.date);
+    if(!g){ g = { date:r.date, items:[] }; groups.push(g); }
+    g.items.push(r);
+  });
+  let html = '';
+  groups.forEach(g => {
+    const dayRev = g.items.reduce((s,r) => s + (Number(r.price)||0), 0);
+    const dayCost = g.items.reduce((s,r) => s + (Number(r.cost)||0), 0);
+    const dayProfit = dayRev - dayCost;
+    html += '<div class="rec-day">' + escapeHTML(g.date) +
+      ' <span style="font-family:var(--font-sans);font-size:11px;letter-spacing:.05em;color:var(--ink-soft);">' +
+      '营业额 ' + fmtMoney(dayRev) + ' · 成本 ' + fmtMoney(dayCost) + ' · 利润 ' + fmtMoney(dayProfit) +
+      '</span></div>';
+    g.items.forEach(r => {
+      const pf = (Number(r.price)||0) - (Number(r.cost)||0);
+      html += '<div class="rec-row">' +
+        '<div class="rn">' + escapeHTML(r.product_name) +
+          (r.note ? '<small>' + escapeHTML(r.note) + '</small>' : '') +
+        '</div>' +
+        '<div class="amt">' + fmtMoney(r.price) +
+          '<small>成本 ' + fmtMoney(r.cost) + '</small>' +
+        '</div>' +
+        '<div class="amt profit' + (pf < 0 ? ' neg' : '') + '">' + (pf >= 0 ? '+' : '') + fmtMoney(pf) + '</div>' +
+        '<div class="ops">' +
+          '<button class="btn sm" data-op="rec-edit" data-id="' + r.id + '">编辑</button>' +
+          '<button class="btn sm danger" data-op="rec-del" data-id="' + r.id + '">删</button>' +
+        '</div>' +
+      '</div>';
+    });
+  });
+  wrap.innerHTML = html;
+}
+
+/* ---------- 后台 · 分类 ---------- */
+function renderCategoriesAdmin(){
+  const wrap = document.getElementById('catList');
+  if(categories.length === 0){
+    wrap.innerHTML = '<div class="empty">暂无分类</div>';
+    return;
+  }
+  wrap.innerHTML = categories.map(c => {
+    const count = products.filter(p => p.category_id === c.id).length;
+    return '<div class="cat-row">' +
+             '<span class="name">' + escapeHTML(c.name) + ' <span style="color:var(--ink-soft);font-size:12px;">(' + count + ' 件)</span></span>' +
+             '<div class="ops">' +
+               '<button class="btn sm" data-op="cat-rename" data-id="' + c.id + '">重命名</button>' +
+               '<button class="btn sm danger" data-op="cat-del" data-id="' + c.id + '">删除</button>' +
+             '</div>' +
+           '</div>';
+  }).join('');
+}
+async function addCategory(){
+  const name = document.getElementById('newCatName').value.trim();
+  if(!name){ toast('请输入分类名称'); return; }
+  if(categories.some(c => c.name === name)){ toast('该分类已存在'); return; }
+  const { error } = await sb.from('categories').insert({ name, sort_order: categories.length });
+  if(error){ toast('新增失败：' + error.message); return; }
+  document.getElementById('newCatName').value = '';
+  await loadAdminData();
+  renderCategoriesAdmin();
+  toast('已新增分类');
+}
+async function renameCategory(id){
+  const c = categories.find(x => x.id === id);
+  if(!c) return;
+  const name = prompt('新的分类名称：', c.name);
+  if(!name || !name.trim()) return;
+  const { error } = await sb.from('categories').update({ name: name.trim() }).eq('id', id);
+  if(error){ toast('重命名失败：' + error.message); return; }
+  await loadAdminData();
+  renderCategoriesAdmin();
+}
+async function deleteCategory(id){
+  const c = categories.find(x => x.id === id);
+  if(!c) return;
+  const count = products.filter(p => p.category_id === id).length;
+  if(!confirm('确定删除分类「' + c.name + '」？' + (count ? '该分类下有 ' + count + ' 件商品，删除后它们将变为「未分类」。' : ''))) return;
+  const { error } = await sb.from('categories').delete().eq('id', id);
+  if(error){ toast('删除失败：' + error.message); return; }
+  await loadAdminData();
+  renderCategoriesAdmin();
+}
+
+/* ---------- 后台 · 设置 ---------- */
+async function renderSettings(){
+  const poster = await getSettingValue('poster');
+  const img = document.getElementById('posterPreview');
+  if(poster){ img.src = poster; img.classList.remove('hidden'); }
+  else { img.classList.add('hidden'); }
+}
+async function changePoster(){
+  const file = document.getElementById('posterInput').files[0];
+  if(!file) return;
+  const blob = await compressImageToBlob(file, 2000, 0.85);
+  if(!blob){ toast('图片处理失败'); return; }
+  const { error } = await sb.storage.from(STORAGE_BUCKET)
+    .upload('poster/poster.jpg', blob, { contentType:'image/jpeg', upsert:true });
+  if(error){ toast('海报上传失败：' + error.message); return; }
+  const url = sb.storage.from(STORAGE_BUCKET).getPublicUrl('poster/poster.jpg').data.publicUrl;
+  await setSettingValue('poster', url);
+  renderSettings();
+  toast('海报已更新');
+}
+async function removePoster(){
+  await setSettingValue('poster', '');
+  document.getElementById('posterInput').value = '';
+  renderSettings();
+  toast('已移除海报');
+}
+async function changePassword(){
+  const newPw = document.getElementById('newPw').value;
+  const newPw2 = document.getElementById('newPw2').value;
+  if(newPw.length < 6){ toast('新密码至少 6 位'); return; }
+  if(newPw !== newPw2){ toast('两次输入的新密码不一致'); return; }
+  const { error } = await sb.auth.updateUser({ password: newPw });
+  if(error){ toast('修改失败：' + error.message); return; }
+  document.getElementById('newPw').value = '';
+  document.getElementById('newPw2').value = '';
+  toast('密码已修改');
+}
+
+/* ---------- 路由 ---------- */
+async function onRoute(){
+  const admin = location.hash === '#admin';
+  document.getElementById('app-front').classList.toggle('hidden', admin);
+  document.getElementById('app-admin').classList.toggle('hidden', !admin);
+  if(admin){
+    await renderAdmin();
+  }else{
+    try{ await loadFrontData(); }catch(e){}
+    await renderPoster();
+    renderCatNav();
+    renderProducts();
+    if(!configured()){
+      const empty = document.getElementById('emptyState');
+      empty.classList.remove('hidden');
+      empty.textContent = '请先配置 Supabase（见使用说明）';
+    }
+  }
+  window.scrollTo(0,0);
+}
+async function renderAdmin(){
+  if(!configured()){
+    document.getElementById('panelView').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('loginSub').textContent = '请先按使用说明配置 Supabase 密钥';
+    return;
+  }
+  if(await isAuthed()){
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('panelView').classList.remove('hidden');
+    try{ await loadAdminData(); }catch(e){ toast('加载失败：' + errMsg(e)); }
+    renderProductsAdmin();
+    renderCategoriesAdmin();
+    renderRecords(records);
+    await renderSettings();
+  }else{
+    document.getElementById('panelView').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('loginEmail').value = '';
+    document.getElementById('loginPw').value = '';
+    renderAuthMode();
+  }
+}
+
+function closeModal(id){
+  document.getElementById(id).classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+/* ---------- 事件绑定 ---------- */
+function bindEvents(){
+  // 前台：分类筛选
+  document.getElementById('catNav').addEventListener('click', (e) => {
+    const btn = e.target.closest('.cat-btn');
+    if(!btn) return;
+    currentCat = btn.dataset.cat;
+    renderCatNav();
+    renderProducts();
+  });
+  // 前台：商品详情
+  document.getElementById('productGrid').addEventListener('click', (e) => {
+    const card = e.target.closest('.card');
+    if(card) openProductModal(card.dataset.id);
+  });
+  document.getElementById('modalClose').addEventListener('click', () => closeModal('productModal'));
+
+  // 登录 / 注册
+  document.getElementById('loginBtn').addEventListener('click', doAuth);
+  document.getElementById('loginEmail').addEventListener('keydown', (e) => { if(e.key === 'Enter') document.getElementById('loginBtn').click(); });
+  document.getElementById('loginPw').addEventListener('keydown', (e) => { if(e.key === 'Enter') document.getElementById('loginBtn').click(); });
+  document.getElementById('toggleMode').addEventListener('click', (e) => {
+    e.preventDefault();
+    authMode = authMode === 'signin' ? 'signup' : 'signin';
+    renderAuthMode();
+  });
+  document.getElementById('logoutBtn').addEventListener('click', doSignOut);
+
+  // 后台 tab 切换
+  document.getElementById('adminTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tab-btn');
+    if(!btn) return;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+  });
+
+  // 商品管理
+  document.getElementById('addProductBtn').addEventListener('click', () => openEditor(null));
+  document.getElementById('editorClose').addEventListener('click', () => closeModal('editorModal'));
+  document.getElementById('editorSave').addEventListener('click', saveEditor);
+  document.getElementById('adminProductList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-op]');
+    if(!btn) return;
+    const op = btn.dataset.op, id = btn.dataset.id;
+    if(op === 'edit') openEditor(id);
+    else if(op === 'toggle') toggleListed(id);
+    else if(op === 'del') deleteProduct(id);
+  });
+  // 记账中「关联商品」自动带出名称
+  document.getElementById('recProduct').addEventListener('change', (e) => {
+    const id = e.target.value;
+    const p = products.find(x => x.id === id);
+    if(p && document.getElementById('recName').value.trim() === ''){
+      document.getElementById('recName').value = p.name;
+    }
+  });
+
+  // 记账
+  document.getElementById('addRecordBtn').addEventListener('click', () => openRecordEditor(null));
+  document.getElementById('recordClose').addEventListener('click', () => closeModal('recordModal'));
+  document.getElementById('recordSave').addEventListener('click', saveRecord);
+  document.getElementById('statBtn').addEventListener('click', () => renderRecords(filterRecords()));
+  document.getElementById('recordList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-op]');
+    if(!btn) return;
+    if(btn.dataset.op === 'rec-edit') openRecordEditor(btn.dataset.id);
+    else if(btn.dataset.op === 'rec-del') deleteRecord(btn.dataset.id);
+  });
+
+  // 分类
+  document.getElementById('addCatBtn').addEventListener('click', addCategory);
+  document.getElementById('newCatName').addEventListener('keydown', (e) => { if(e.key === 'Enter') addCategory(); });
+  document.getElementById('catList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-op]');
+    if(!btn) return;
+    if(btn.dataset.op === 'cat-rename') renameCategory(btn.dataset.id);
+    else if(btn.dataset.op === 'cat-del') deleteCategory(btn.dataset.id);
+  });
+
+  // 设置
+  document.getElementById('posterInput').addEventListener('change', changePoster);
+  document.getElementById('removePosterBtn').addEventListener('click', removePoster);
+  document.getElementById('changePwBtn').addEventListener('click', changePassword);
+
+  // 弹窗：点击遮罩关闭
+  ['productModal','editorModal','recordModal'].forEach((mid) => {
+    document.getElementById(mid).addEventListener('click', (e) => { if(e.target.id === mid) closeModal(mid); });
+  });
+}
+
+async function init(){
+  document.getElementById('year').textContent = new Date().getFullYear();
+  bindEvents();
+  await onRoute();
+  window.addEventListener('hashchange', () => onRoute());
+}
+init();
+</script>
+</body>
+</html>
